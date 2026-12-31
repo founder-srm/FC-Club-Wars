@@ -64,6 +64,13 @@
       "when": 1798387817855,
       "tag": "0008_staff_permissions_round_completion",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798628462936,
+      "tag": "0009_team_roster_limits",
+      "breakpoints": true
     }
   ]
 }

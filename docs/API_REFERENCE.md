@@ -191,7 +191,9 @@ POST /api/teams/me/roster/variable:
 }
 ```
 
-To replace Taylor send PATCH /api/teams/me/roster/variable/00000000-0000-4000-8000-000000000015?day=1 with {"replacement":{"name":"Sam"},"version":3}. To remove a slot send DELETE with day and the latest team version. A response's `DayRoster.version` is the team version shared by both days; each Member's version applies to its own record only.
+To replace Taylor send PATCH /api/teams/me/roster/variable/00000000-0000-4000-8000-000000000015?day=1 with {"replacement":{"name":"Sam"},"version":3}. To remove a slot send DELETE with day and the latest team version. A response's `DayRoster.version` is the team version shared by both days. Each member's version applies to its own record only.
+
+Admins and representatives can assign up to four variable members per day in addition to the same four fixed members. Each `DayRoster.count` is at most eight, with up to twelve distinct people across the event. Use `existingMemberId` to reuse a variable member on another day. Replacing or removing a variable affects only the selected day.
 
 ### Uploads
 
@@ -567,7 +569,7 @@ Example manual deadline POST (only ANNOUNCEMENT and DEADLINE can be created manu
 | 403  | ASSIGNMENT_REQUIRED              | Judge lacks matching eligible assignment                                                  |
 | 403  | LEADERBOARD_PRIVATE              | Board hidden for caller                                                                   |
 | 404  | NOT_FOUND                        | Missing/archived resource, inaccessible owner/member/logo                                 |
-| 409  | ROSTER_LIMIT                     | Variable cap or duplicate/constant conflict                                               |
+| 409  | ROSTER_LIMIT                     | Fifth variable on the selected day, duplicate day member or fixed member overlap |
 | 409  | CONSTANT_LOCKED                  | Rep constant roster is locked                                                             |
 | 409  | ROUND_INACTIVE, ROUND_INCOMPLETE | Scoring target is inactive, or closing round has missing evaluations                      |
 | 409  | VERSION_CONFLICT                 | Stale/missing/conflicting version                                                         |

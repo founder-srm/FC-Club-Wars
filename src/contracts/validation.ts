@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { FIXED_MEMBERS, DAILY_LIMIT } from "./roster";
 
-export const idSchema = z.uuid();
+// PostgreSQL returns UUIDs in lowercase. Normalize before comparing identities.
+export const idSchema = z.uuid().toLowerCase();
 export const authIdSchema = z.string().trim().min(1).max(200);
 export const nameSchema = z.string().trim().min(1).max(120);
 export const versionSchema = z.number().int().positive();
@@ -44,7 +46,20 @@ export const approvalSchema = z.strictObject({
   version: versionSchema,
 });
 export const constantSchema = z.strictObject({
-  members: z.array(memberInputSchema).length(4),
+  members: z
+    .array(memberInputSchema)
+    .length(FIXED_MEMBERS)
+    .refine(
+      (members) =>
+        new Set(
+          members.map((member) =>
+            "name" in member
+              ? `name:${member.name.toLowerCase()}`
+              : member.existingMemberId,
+          ),
+        ).size === members.length,
+      "Choose four distinct constant members.",
+    ),
   version: versionSchema,
 });
 export const addVariableSchema = z.strictObject({
@@ -72,7 +87,7 @@ export const scoreSchema = z
   .min(0)
   .max(1_000_000)
   .refine(
-    (n) => Math.abs(n * 100 - Math.round(n * 100)) < 0.000001,
+    (n) => Math.round(n * 100) / 100 === n,
     "Use at most two decimal places.",
   );
 const criteriaSchema = z
@@ -118,19 +133,33 @@ export const attendanceInputSchema = z.strictObject({
       }),
     )
     .min(1)
-    .max(8),
+    .max(DAILY_LIMIT)
+    .refine(
+      (marks) =>
+        new Set(marks.map((mark) => mark.memberId)).size === marks.length,
+      "Mark each member only once.",
+    ),
 });
 export const judgeProvisionSchema = z.strictObject({ userId: authIdSchema });
 export const assignmentsSchema = z.strictObject({
   assignments: z
     .array(z.strictObject({ judgeId: authIdSchema, teamId: idSchema }))
-    .max(5000),
+    .max(5000)
+    .refine(
+      (rows) => new Set(rows.map((row) => row.teamId)).size === rows.length,
+      "Each team can have only one judge.",
+    ),
 });
 export const evaluationSchema = z.strictObject({
   scores: z
     .array(z.strictObject({ criterionId: idSchema, score: scoreSchema }))
     .min(1)
-    .max(100),
+    .max(100)
+    .refine(
+      (scores) =>
+        new Set(scores.map((row) => row.criterionId)).size === scores.length,
+      "Score each criterion only once.",
+    ),
   version: versionSchema.optional(),
 });
 export const visibilitySchema = z.strictObject({ public: z.boolean() });

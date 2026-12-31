@@ -12,6 +12,7 @@ import type {
   TeamSummary,
 } from "@/contracts/models";
 import type { memberInputSchema } from "@/contracts/validation";
+import { FIXED_MEMBERS, VARIABLE_LIMIT } from "@/contracts/roster";
 import type { z } from "zod";
 import { getDb } from "@/db";
 import { appUsers, members, payments, roster, teams } from "@/db/schema";
@@ -474,7 +475,7 @@ export async function putConstants(
         ? byId.get(input.existingMemberId)!
         : byName.get(normalization.get(input.name)!)!,
     );
-    if (new Set(selected.map((member) => member.id)).size !== 4)
+    if (new Set(selected.map((member) => member.id)).size !== FIXED_MEMBERS)
       throw new ApiError(
         422,
         "VALIDATION_ERROR",
@@ -495,7 +496,7 @@ export async function putConstants(
     const existingConstants = rows.filter((row) => row.day === 0);
     if (
       team.constantsLocked &&
-      existingConstants.length === 4 &&
+      existingConstants.length === FIXED_MEMBERS &&
       existingConstants.every((row) =>
         selected.some((member) => member.id === row.id),
       )
@@ -554,7 +555,7 @@ export async function changeVariable(
         "NOT_FOUND",
         "Variable member not found on this day.",
       );
-    if (!memberId && variables.length >= 4)
+    if (!memberId && variables.length >= VARIABLE_LIMIT)
       throw new ApiError(
         409,
         "ROSTER_LIMIT",

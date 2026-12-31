@@ -327,6 +327,67 @@ export async function exerciseEventRoutes(
   );
   team = await readTeam();
   assert.equal(team.rosters[0].count, 8);
+  assert.equal(team.rosters[1].count, 5);
+  // A full day one must leave all four independent day-two slots available.
+  let second = team.rosters[1];
+  for (const name of ["Day 2 B", "Day 2 C", "Day 2 D"])
+    second = await data<DayRoster>(await add(2, { name }, second.version), 201);
+  team = await readTeam();
+  assert.deepEqual(
+    team.rosters.map((row) => row.count),
+    [8, 8],
+  );
+  assert.deepEqual(team.rosters[0].constant, team.rosters[1].constant);
+  const people = team.rosters.flatMap((row) => [
+    ...row.constant,
+    ...row.variable,
+  ]);
+  assert.equal(new Set(people.map((member) => member.id)).size, 12);
+  await denied(
+    await add(2, { name: "Day 2 fifth variable" }, team.version),
+    409,
+    "ROSTER_LIMIT",
+  );
+  // Direct SQL must reject a fifth variable on either day, even if the
+  // member already has a valid membership on the other day.
+  for (const [target, other] of [
+    [0, 1],
+    [1, 0],
+  ]) {
+    await assert.rejects(
+      pool.query(
+        "insert into roster (team_id,member_id,day) values ($1,$2,$3)",
+        [teamId, team.rosters[other].variable[0].id, team.rosters[target].day],
+      ),
+      { code: "23514", constraint: "team_roster_limits" },
+    );
+  }
+  // Leave room for the later dashboard edit and test overlap below capacity.
+  for (const member of second.variable.filter((m) => m.id !== shared.id)) {
+    second = await data<DayRoster>(
+      await call(
+        `${variablePath}/${member.id}?day=2&version=${second.version}`,
+        rep,
+        "DELETE",
+      ),
+    );
+  }
+  team = await readTeam();
+  assert.equal(team.rosters[1].count, 5);
+  await assert.rejects(
+    pool.query("insert into roster (team_id,member_id,day) values ($1,$2,2)", [
+      teamId,
+      team.rosters[0].constant[0].id,
+    ]),
+    { code: "23514", constraint: "team_roster_limits" },
+  );
+  await assert.rejects(
+    pool.query(
+      "delete from roster where team_id=$1 and member_id=$2 and day=0",
+      [teamId, team.rosters[0].constant[0].id],
+    ),
+    { code: "23514" },
+  );
   await denied(
     await add(1, { name: "Variable 5" }, team.version),
     409,
@@ -354,6 +415,36 @@ export async function exerciseEventRoutes(
         version: unrelatedTeam.version,
       },
     ),
+  );
+  const corrected = await data<TeamDetail>(
+    await call(
+      `/api/admin/teams/${unrelatedTeam.id}/roster/constant`,
+      admin,
+      "PUT",
+      {
+        members: [
+          ...unrelatedRoster.rosters[0].constant.slice(0, 3).map(({ id }) => ({
+            existingMemberId: id,
+          })),
+          { name: "Admin correction" },
+        ],
+        version: unrelatedRoster.version,
+      },
+    ),
+  );
+  assert.equal(corrected.constantsLocked, true);
+  assert.deepEqual(
+    corrected.rosters[0].constant,
+    corrected.rosters[1].constant,
+  );
+  assert.ok(
+    corrected.rosters[0].constant.some((m) => m.name === "Admin correction"),
+  );
+  await assert.rejects(
+    pool.query("update teams set constants_locked=false where id=$1", [
+      unrelatedTeam.id,
+    ]),
+    { code: "23514" },
   );
   await denied(
     await add(

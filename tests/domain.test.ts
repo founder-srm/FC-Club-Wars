@@ -36,10 +36,12 @@ test("scoring validates every criterion and exact hundredths", () => {
       { criterionId: "a", score: 8 },
       { criterionId: "c", score: 17 },
     ],
-    ...[-1, 10.01, Number.NaN, Number.POSITIVE_INFINITY, 8.001].map((score) => [
-      { criterionId: "a", score },
-      { criterionId: "b", score: 17 },
-    ]),
+    ...[-1, 10.01, Number.NaN, Number.POSITIVE_INFINITY, 8.001, 1e-9].map(
+      (score) => [
+        { criterionId: "a", score },
+        { criterionId: "b", score: 17 },
+      ],
+    ),
   ];
   for (const scores of invalid)
     assert.throws(

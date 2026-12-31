@@ -150,7 +150,8 @@ export const members = pgTable(
   ],
 );
 
-// Day zero represents the shared constants. Slots are derived from active membership rows.
+// Day zero holds the four fixed members. Migration 0009 checks each day’s
+// variable limit, the constant lock and role overlap at transaction commit.
 export const roster = pgTable(
   "roster",
   {

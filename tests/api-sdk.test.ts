@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { posix } from "node:path";
 import { clubWarsApi as api, ClientApiError } from "../src/lib/api";
 import type {
   AttendanceTeam,
@@ -113,7 +113,7 @@ const team: TeamSummary = {
 };
 const detail: TeamDetail = {
   ...team,
-  rosters: [roster],
+  rosters: [roster, { ...roster, day: 2 }],
   constantsLocked: false,
   paymentReason: null,
 };
@@ -911,7 +911,7 @@ test("the SDK inventory includes every implemented application route and method"
   const routes: string[] = [];
   function walk(directory: string) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
+      const path = posix.join(directory, entry.name);
       if (entry.isDirectory()) walk(path);
       else if (entry.name === "route.ts" && !path.includes("/auth/")) {
         const source = readFileSync(path, "utf8");

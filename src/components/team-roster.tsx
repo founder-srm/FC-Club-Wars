@@ -4,6 +4,7 @@ import { useConfirmation } from "@/components/confirmation";
 
 import { useState, useRef } from "react";
 import type { Day, Member, TeamDetail } from "@/contracts/models";
+import { DAILY_LIMIT, FIXED_MEMBERS, VARIABLE_LIMIT } from "@/contracts/roster";
 import { clubWarsApi, type MemberInput } from "@/lib/api";
 import { Feedback, FetchState, useApi, useMutation } from "./api-state";
 
@@ -98,15 +99,18 @@ export function TeamRosterEditor({
                     await constants.run(() =>
                       rosterApi.setConstants({
                         version: team.version,
-                        members: Array.from({ length: 4 }, (_, i) => ({
-                          name: String(form.get(`constant-${i}`) ?? ""),
-                        })),
+                        members: Array.from(
+                          { length: FIXED_MEMBERS },
+                          (_, i) => ({
+                            name: String(form.get(`constant-${i}`) ?? ""),
+                          }),
+                        ),
                       }),
                     );
                 }}
               >
                 <fieldset disabled={disabled}>
-                  {Array.from({ length: 4 }, (_, i) => (
+                  {Array.from({ length: FIXED_MEMBERS }, (_, i) => (
                     <label key={i}>
                       Constant {i + 1}
                       <input
@@ -151,8 +155,9 @@ export function TeamRosterEditor({
               ))}
             </div>
             <p>
-              {roster.count}/8 members · {4 - roster.variable.length} variable
-              slots remaining
+              {roster.count}/{DAILY_LIMIT} members ·{" "}
+              {VARIABLE_LIMIT - roster.variable.length} variable slots remaining
+              on Day {day}
             </p>
             {roster.attendanceLocked && (
               <p>
@@ -222,7 +227,9 @@ export function TeamRosterEditor({
               }}
             >
               <fieldset
-                disabled={dayEditDisabled || roster.variable.length >= 4}
+                disabled={
+                  dayEditDisabled || roster.variable.length >= VARIABLE_LIMIT
+                }
               >
                 <legend>Add variable member</legend>
                 <label>

@@ -31,10 +31,10 @@ Illustrative roster:
 | Slot      | Day 1      | Day 2      |
 | --------- | ---------- | ---------- |
 | Constants | A, B, C, D | A, B, C, D |
-| Variables | E, F, G, H | E, I, J, K |
+| Variables | E, F, G, H | I, J, K, L |
 | Count     | 8          | 8          |
 
-There can be more than eight distinct people across both days. The daily cap is enforced under the same team row lock for every roster change. A variable member removal deletes only the day-specific association; member identity remains available for history/reuse. Replacing a member is an atomic association change, not a rename that might accidentally affect another day. Same-member replacement is a no-op. Before constants are first submitted, the current constant list can be empty; attendance may begin with the available roster, so operators must coordinate roster completion.
+With four different variable members each day, the club has twelve distinct people across the event. Reusing a variable member takes one slot on each day they attend. The daily cap is enforced under the same team row lock for every roster change. A variable member removal deletes only the day-specific association; member identity remains available for history/reuse. Replacing a member is an atomic association change, not a rename that might accidentally affect another day. Same-member replacement is a no-op. Before constants are first submitted, the current constant list can be empty; attendance may begin with the available roster, so operators must coordinate roster completion.
 
 The current team detail response includes both days and lock flags. Each update with a required version uses the team version, except admin member-name edits use the member version. Any roster/member changes may invalidate another open team form.
 

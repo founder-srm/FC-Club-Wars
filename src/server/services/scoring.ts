@@ -26,7 +26,7 @@ export function validateScores(
       !Number.isFinite(score) ||
       score < 0 ||
       hundredths > max ||
-      Math.abs(score * 100 - hundredths) > 0.000001
+      hundredths / 100 !== score
     ) {
       throw new ApiError(
         422,

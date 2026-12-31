@@ -1,6 +1,6 @@
 # Database
 
-[Schema](../src/db/schema.ts) is the authoritative Drizzle definition. The application uses PostgreSQL on Neon. Five checked-in SQL migrations define the current application-owned tables; Neon Auth manages its own identity and session schema separately.
+[Schema](../src/db/schema.ts) is the authoritative Drizzle definition. The application uses PostgreSQL on Neon. The checked-in migrations define application tables and triggers. Neon Auth manages its own identity and session schema separately.
 
 ## Connection and query pattern
 
@@ -70,7 +70,7 @@ Migration 0007 adds database triggers for approval and payment rejection notific
 
 ## Integrity and concurrency
 
-Database constraints backstop unique club/rep registration, correct day values, cross-team membership, one active round, unique assignments and criterion-round references. Some rules necessarily span multiple rows and are enforced by services in transactions, including four constants, four variable members/day, attendance immutability, approved team eligibility, and submission of every criterion exactly once. Case-insensitive member matching and score maximums also have database constraints. Read [business logic](BUSINESS_LOGIC.md) before modifying these tables directly.
+Database constraints backstop unique club/rep registration, correct day values, cross-team membership, one active round, unique assignments and criterion-round references. Services enforce attendance immutability, approved team eligibility and submission of every criterion exactly once. Case-insensitive member matching and score maximums also have database constraints. Read [business logic](BUSINESS_LOGIC.md) before modifying these tables directly.
 
 [access.ts](../src/server/services/access.ts) defines the transaction type and helpers.
 
@@ -79,6 +79,10 @@ Database constraints backstop unique club/rep registration, correct day values, 
 - `lockEvent(tx, actor)` locks the singleton seeded by migration FOR UPDATE (admin) or FOR SHARE (scoring), then checks the actor. A missing singleton is an initialization error.
 - `bumpTeam` increments the team version and timestamp. `checkVersion` maps mismatch to HTTP 409.
 - `isUniqueViolation` recognizes PostgreSQL 23505 for domain-specific duplicate errors.
+
+Migration 0009 adds deferred constraints on roster changes and the team lock flag. At commit, a locked team must have exactly four fixed members on day zero and an unlocked team must have none. Days one and two each allow up to four variable members. They can differ completely or overlap, but a fixed member cannot also be a variable. Deferring the checks allows atomic replacements.
+
+The migration locks teams and rosters against writes while validating existing records, including archived teams. A conflict aborts the migration with SQLSTATE 23514 and the team ID. Review that team before retrying. The migration never removes members or changes attendance snapshots.
 
 For example, roster capacity must be checked inside the same team-locked transaction as the insert; separate count and insert requests would race. Preserve lock order and use the shared transaction when calling helpers.
 
@@ -109,6 +113,7 @@ Migration 0008 extends `app_users` with `permissions` (text array, allowed value
 | [0006_leaderboard_public_metadata.sql](../drizzle/0006_leaderboard_public_metadata.sql)               | Public-field timestamp and update trigger for team leaderboard metadata                                                                    |
 | [0007_recovery_notifications_audit.sql](../drizzle/0007_recovery_notifications_audit.sql)             | Notification inbox and read receipts, transition triggers, centralized transactional audit log and protected trigger functions.            |
 | [0008_staff_permissions_round_completion.sql](../drizzle/0008_staff_permissions_round_completion.sql) | Delegated staff role and permissions, versioned access changes, completion override metadata, audit projections and notification audience. |
+| [0009_team_roster_limits.sql](../drizzle/0009_team_roster_limits.sql) | Validate existing rosters and enforce fixed membership and per-day variable limits at commit. |
 
 Drizzle stores generated migration metadata in [drizzle/meta/](../drizzle/meta/) and applied records in `drizzle.__drizzle_migrations`. Migration 0002 inserts the initial private event settings row. Migration files already applied to an environment are immutable history. The [release check](../scripts/release-check.ts) verifies exact SQL hashes and journal ordering.
 

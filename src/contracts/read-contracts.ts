@@ -2,6 +2,7 @@ import { z } from "zod";
 import type * as Models from "./models";
 import { approvalStatuses, roles, staffPermissions } from "./models";
 import { daySchema as day, versionSchema as version } from "./validation";
+import { DAILY_LIMIT, FIXED_MEMBERS, VARIABLE_LIMIT } from "./roster";
 
 const id = z.string();
 const approval = z.enum(approvalStatuses);
@@ -12,14 +13,24 @@ const paymentStatus = z.enum([
   "REJECTED",
 ]);
 const member = z.object({ id, name: z.string(), version });
-const roster = z.object({
-  day,
-  constant: z.array(member),
-  variable: z.array(member),
-  count: z.number().int(),
-  version,
-  attendanceLocked: z.boolean(),
-});
+const roster = z
+  .object({
+    day,
+    constant: z
+      .array(member)
+      .refine((rows) => !rows.length || rows.length === FIXED_MEMBERS),
+    variable: z.array(member).max(VARIABLE_LIMIT),
+    count: z.number().int().min(0).max(DAILY_LIMIT),
+    version,
+    attendanceLocked: z.boolean(),
+  })
+  .refine(({ constant, variable, count }) => {
+    const members = [...constant, ...variable];
+    return (
+      members.length === count &&
+      new Set(members.map((m) => m.id)).size === count
+    );
+  });
 const teamSummary = z.object({
   id,
   name: z.string(),
@@ -28,11 +39,23 @@ const teamSummary = z.object({
   paymentStatus,
   version,
 });
-const teamDetail = teamSummary.extend({
-  rosters: z.array(roster),
-  constantsLocked: z.boolean(),
-  paymentReason: z.string().nullable(),
-});
+const teamDetail = teamSummary
+  .extend({
+    rosters: z.array(roster).length(2),
+    constantsLocked: z.boolean(),
+    paymentReason: z.string().nullable(),
+  })
+  .refine(({ rosters, constantsLocked, version }) => {
+    const [first, second] = rosters;
+    if (!first || !second || first.day === second.day) return false;
+    const fixed = new Set(first.constant.map((m) => m.id));
+    return (
+      fixed.size === (constantsLocked ? FIXED_MEMBERS : 0) &&
+      second.constant.length === fixed.size &&
+      second.constant.every((m) => fixed.has(m.id)) &&
+      rosters.every((row) => row.version === version)
+    );
+  });
 const round = z.object({
   id,
   name: z.string(),
@@ -58,8 +81,8 @@ const board = z.object({
     z.object({
       name: z.string(),
       logoUrl: z.string().nullable(),
-      rank: z.number().int(),
-      score: z.number(),
+      rank: z.number().int().positive(),
+      score: z.number().min(0).max(1000),
     }),
   ),
 });
@@ -78,14 +101,16 @@ const attendance = z.object({
   teamName: z.string(),
   day,
   version,
-  members: z.array(
-    z.object({
-      id,
-      name: z.string(),
-      memberId: id,
-      status: z.enum(["PRESENT", "ABSENT", "UNMARKED"]),
-    }),
-  ),
+  members: z
+    .array(
+      z.object({
+        id,
+        name: z.string(),
+        memberId: id,
+        status: z.enum(["PRESENT", "ABSENT", "UNMARKED"]),
+      }),
+    )
+    .max(DAILY_LIMIT),
 });
 const judge = z.object({
   id,
