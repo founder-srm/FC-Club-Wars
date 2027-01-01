@@ -1,4 +1,7 @@
-import type { RegistrationInput } from "@/contracts/requests";
+import type {
+  LeaderboardLiveInput,
+  RegistrationInput,
+} from "@/contracts/requests";
 import { apiResponses as responses } from "@/contracts/read-contracts";
 import { conditionalResult, type ApiRequestOptions } from "../api-client";
 import { adminApi } from "./admin";
@@ -30,6 +33,14 @@ export const clubWarsApi = {
     standings: () => query(leaderboardPath, responses.board),
     ifChanged: (etag: string, options?: ApiRequestOptions) =>
       conditionalResult(leaderboardPath, responses.board, etag, options),
+    live: (input: LeaderboardLiveInput, options?: ApiRequestOptions) =>
+      mutate(
+        `${leaderboardPath}/live`,
+        "POST",
+        responses.leaderboardLive,
+        input,
+        options,
+      ),
   },
 };
 
