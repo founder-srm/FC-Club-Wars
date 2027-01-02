@@ -492,9 +492,12 @@ To edit, supply all criterion scores again plus `"version":1`. The same evaluati
 
 | Method and path                       | Access                                      | Input            | Success                                                           |
 | ------------------------------------- | ------------------------------------------- | ---------------- | ----------------------------------------------------------------- |
-| GET /api/leaderboard                  | Public when published; otherwise ADMIN only | None             | {public:boolean,entries:LeaderboardEntry[],updatedAt:string/null} |
-| GET /api/admin/settings/leaderboard   | ADMIN                                       | None             | {public:boolean}                                                  |
-| PATCH /api/admin/settings/leaderboard | ADMIN                                       | {public:boolean} | {public:boolean}                                                  |
+| GET /api/leaderboard                  | Public when published; otherwise ADMIN only | None                      | {public:boolean,entries:LeaderboardEntry[],updatedAt:string/null} |
+| POST /api/leaderboard/live            | Public for `public`; ADMIN for `admin`      | {scope:"public"\|"admin"} | {enabled:false} or {enabled:true,url,sealed}                      |
+| GET /api/admin/settings/leaderboard   | ADMIN                                       | None                      | {public:boolean}                                                  |
+| PATCH /api/admin/settings/leaderboard | ADMIN                                       | {public:boolean}          | {public:boolean}                                                  |
+
+`POST /api/leaderboard/live` seals a short-lived single-row Neon Realtime change-signal query for the requested scope and enforces the standard `Origin` check and `no-store`. When neither `NEON_REALTIME_URL` nor `NEON_REALTIME_SECRET` is configured, it returns `{"data":{"enabled":false}}` so clients fall back to conditional HTTP polling. Setting only one of the two variables fails configuration validation with HTTP 500. When enabled, `data` contains `{ enabled: true, url, sealed: { capability, expiresAt, queryFingerprint } }`; the signing secret is never returned. `scope: "public"` requires no session and gates team, round and evaluation aggregates behind `leaderboard_public = true` so hidden boards leak no private timing or counts. `scope: "admin"` requires an active `ADMIN` session (otherwise 401/403).
 
 PATCH body `{"public":true}` returns `{"data":{"public":true}}`. Assuming a single configured round and the above 8.5/10 evaluation, the public GET example is:
 
