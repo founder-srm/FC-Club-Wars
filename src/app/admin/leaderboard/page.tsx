@@ -8,7 +8,7 @@ export default async function AdminLeaderboardPage() {
   return (
     <>
       <h1>Leaderboard administration</h1>
-      <Leaderboard admin initial={board.data} />
+      <Leaderboard admin initial={board.data} initialEtag={board.etag} />
     </>
   );
 }

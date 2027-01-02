@@ -163,6 +163,9 @@ export const evaluationSchema = z.strictObject({
   version: versionSchema.optional(),
 });
 export const visibilitySchema = z.strictObject({ public: z.boolean() });
+export const leaderboardLiveSchema = z.strictObject({
+  scope: z.enum(["public", "admin"]),
+});
 
 export const activationSchema = z.strictObject({
   version: versionSchema,

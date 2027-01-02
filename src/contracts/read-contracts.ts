@@ -137,6 +137,18 @@ const judgeDashboard = z.object({
   evaluations: z.array(evaluation),
 });
 const visibility = board.pick({ public: true });
+const leaderboardLive = z.discriminatedUnion("enabled", [
+  z.object({ enabled: z.literal(false) }),
+  z.object({
+    enabled: z.literal(true),
+    url: z.string().min(1),
+    sealed: z.object({
+      capability: z.string().min(1),
+      expiresAt: z.number().int().positive(),
+      queryFingerprint: z.string().min(1),
+    }),
+  }),
+]);
 const registration = z.object({ teamId: id, approvalStatus: approval });
 const logoUpload = z.object({ logoUrl: z.string() });
 const paymentUpload = z.object({ paymentId: id, status: z.literal("PENDING") });
@@ -158,6 +170,7 @@ export const apiResponses = {
   judgeTeam,
   judgeDashboard,
   visibility,
+  leaderboardLive,
   registration,
   logoUpload,
   paymentUpload,
@@ -189,6 +202,7 @@ type ResponseModels = {
   judgeTeam: Models.JudgeTeam;
   judgeDashboard: Models.JudgeDashboard;
   visibility: Models.LeaderboardVisibility;
+  leaderboardLive: Models.LeaderboardLiveConfig;
   registration: Models.RegistrationResult;
   logoUpload: Models.LogoUploadResult;
   paymentUpload: Models.PaymentUploadResult;

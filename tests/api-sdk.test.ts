@@ -544,6 +544,21 @@ const jsonOperations: OperationCase[] = [
     execute: () => api.leaderboard.standings().get(),
   },
   {
+    path: "/api/leaderboard/live",
+    method: "POST",
+    body: { scope: "public" },
+    data: {
+      enabled: true,
+      url: "wss://realtime.example.invalid/",
+      sealed: {
+        capability: "synthetic-capability",
+        expiresAt: 1800000000000,
+        queryFingerprint: "synthetic-fingerprint",
+      },
+    },
+    execute: () => api.leaderboard.live({ scope: "public" }),
+  },
+  {
     path: "/api/admin/settings/leaderboard",
     data: { public: false },
     execute: () => api.admin.leaderboard.visibility().get(),

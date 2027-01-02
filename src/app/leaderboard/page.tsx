@@ -13,7 +13,7 @@ export default async function LeaderboardPage() {
   });
   return (
     <main id="main-content" tabIndex={-1} className={styles.page}>
-      <Leaderboard initial={board?.data} />
+      <Leaderboard initial={board?.data} initialEtag={board?.etag} />
     </main>
   );
 }

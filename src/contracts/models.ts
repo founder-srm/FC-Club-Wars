@@ -81,6 +81,19 @@ export type Leaderboard = {
   updatedAt: string | null;
 };
 export type LeaderboardVisibility = Pick<Leaderboard, "public">;
+export type LeaderboardLiveScope = "public" | "admin";
+export type SealedLeaderboardSignal = {
+  capability: string;
+  expiresAt: number;
+  queryFingerprint: string;
+};
+export type LeaderboardLiveConfig =
+  | { enabled: false }
+  | {
+      enabled: true;
+      url: string;
+      sealed: SealedLeaderboardSignal;
+    };
 export type Payment = {
   id: string;
   teamId: string;

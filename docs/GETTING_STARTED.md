@@ -61,7 +61,7 @@ For a separate environment, create or select the appropriate Doppler config, obt
 
 ## Database and sample accounts
 
-The shared Neon `development` branch has migrations 0000–0008 applied. All nine SQL hashes and the updated restricted runtime grants passed development release preflight. The delegated staff and round-completion features have also passed a live synthetic smoke against this branch. For a fresh approved development branch, review schema changes and apply them with the direct URL from that branch's Doppler config.
+The shared Neon `development` branch has migrations 0000–0009 applied. All ten SQL hashes, the deferred roster-limit triggers, and the restricted runtime grants are verified on `development` (note that `pnpm release:check` expects a private leaderboard and no active rounds, so it may fail when the shared dev branch is in an active test state). The delegated staff and round-completion features have also passed a live synthetic smoke against this branch. For a fresh approved development branch, review schema changes and apply them with the direct URL from that branch's Doppler config.
 
 ```sh
 doppler run -- pnpm db:migrate

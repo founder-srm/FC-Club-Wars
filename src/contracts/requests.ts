@@ -22,3 +22,6 @@ export type JudgeProvisionInput = z.input<typeof schemas.judgeProvisionSchema>;
 export type AssignmentsInput = z.input<typeof schemas.assignmentsSchema>;
 export type EvaluationInput = z.input<typeof schemas.evaluationSchema>;
 export type VisibilityInput = z.input<typeof schemas.visibilitySchema>;
+export type LeaderboardLiveInput = z.input<
+  typeof schemas.leaderboardLiveSchema
+>;
